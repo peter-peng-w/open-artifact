@@ -224,6 +224,18 @@ export const BRIDGE_SCRIPT = `<script>
     send({ type: 'comment-mode-off' });
   }, true);
 
+  // A link off the page would load inside this frame, where most sites refuse to
+  // be shown, and the reader would be left with an error where the page was. It
+  // opens in its own tab instead. Links within the page stay as they are.
+  window.addEventListener('click', function (event) {
+    if (event.defaultPrevented || !event.target || !event.target.closest) return;
+    var link = event.target.closest('a[href]');
+    if (!link || !/^https?:$/.test(link.protocol || '') || link.hasAttribute('download')) return;
+    if (link.href.split('#')[0] === location.href.split('#')[0]) return;
+    link.setAttribute('target', '_blank');
+    link.setAttribute('rel', 'noopener noreferrer');
+  }, true);
+
   function find(handle) {
     if (handle.elementId) {
       var byId = document.getElementById(handle.elementId);

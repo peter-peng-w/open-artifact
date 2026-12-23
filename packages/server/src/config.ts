@@ -59,6 +59,8 @@ export interface Config {
   markdownPublishesAsDoc: boolean;
   sessionSecret: string;
   logLevel: LogLevel;
+  /** Origins an HTML artifact may load scripts, styles and fonts from. None by default. */
+  artifactCdnHosts: string[];
   maxArtifactBytes: number;
   signupMode: SignupMode;
   signupAllowedDomains: string[];
@@ -294,6 +296,21 @@ function readSignupDomains(env: Env, mode: SignupMode, problems: Problems): stri
   return domains;
 }
 
+/** Hosts an HTML artifact may load scripts, styles and fonts from. https only, one host each, no wildcards. */
+function readCdnHosts(env: Env, problems: Problems): string[] {
+  const hosts = (read(env, 'ARTIFACT_CDN_HOSTS') ?? '')
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter((entry) => entry.length > 0);
+  return hosts.map((host) => {
+    // It goes into a security header as it is, so nothing but a host may pass.
+    if (!/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(host)) {
+      problems.add(`ARTIFACT_CDN_HOSTS takes host names separated by commas, for example cdn.jsdelivr.net,cdnjs.cloudflare.com. Got "${host}".`);
+    }
+    return `https://${host}`;
+  });
+}
+
 function readGoogle(env: Env, problems: Problems): GoogleConfig | null {
   const clientId = read(env, 'GOOGLE_CLIENT_ID');
   const clientSecret = read(env, 'GOOGLE_CLIENT_SECRET');
@@ -380,6 +397,7 @@ export function loadConfig(env: Env): Config {
     }),
     sessionSecret: readSessionSecret(env, problems),
     logLevel: readChoice(env, 'LOG_LEVEL', LOG_LEVELS, 'info', problems),
+    artifactCdnHosts: readCdnHosts(env, problems),
     maxArtifactBytes: readInteger(env, 'MAX_ARTIFACT_BYTES', 5 * 1024 * 1024, problems, {
       min: 1024,
       max: 512 * 1024 * 1024,

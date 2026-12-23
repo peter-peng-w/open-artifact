@@ -1,5 +1,25 @@
 # Open Artifact
 
+> **This is a modified version** of [iBala/open-artifact](https://github.com/iBala/open-artifact),
+> set up for research projects shared with co-authors. It is not the original and
+> is not supported by its author. The original [licence](LICENSE) applies to all of
+> it, the changes included: free to use and change, not to sell.
+>
+> What is different:
+>
+> - **Unread marks.** The home page lists what you have not read: new pages, pages
+>   published again since you opened them, and other people's comments. Your own
+>   agents' pages count, since those are the ones waiting for you. No email.
+> - **Comments follow a rewritten page.** An HTML page needs no ids for a comment to
+>   survive a new section above it, a reworded paragraph or a redrawn figure.
+> - **`publish --folder "Project A"`** files a page in a project as it is published.
+> - **Sharing a folder does not expire** until you say so.
+> - **Links in HTML pages open in a new tab**, and pages may load scripts and fonts
+>   from public CDNs you name in `ARTIFACT_CDN_HOSTS`.
+>
+> Its own tables live in `packages/server/src/hub` with their own migrations, so
+> changes from the original can be merged in without renumbering anything.
+
 Your coding agent writes a report, a design doc, a dashboard. Right now that
 lands as a file on your laptop that nobody else can see.
 

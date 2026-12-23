@@ -67,6 +67,33 @@ describe('what artifact content is allowed to do', () => {
     expect(policy).not.toMatch(/img-src[^;]*https:/);
   });
 
+  it('lets a link open in its own tab, as an ordinary page', async () => {
+    const artifact = await owner.publish({ type: 'html', content: '<p>hi</p>' });
+    const policy = policyOf(await owner.as(`/a/${artifact.slug}/content`));
+    expect(policy).toContain('allow-popups allow-popups-to-escape-sandbox');
+    expect(policy).not.toContain('allow-top-navigation');
+  });
+
+  it('loads scripts, styles and fonts from the CDNs named in the settings, and nothing else from them', async () => {
+    const own = await owner.publish({ type: 'html', content: '<p>hi</p>' });
+    expect(policyOf(await owner.as(`/a/${own.slug}/content`))).not.toContain('https:');
+
+    const other = createTestServer({ SIGNUP_MODE: 'open', ARTIFACT_CDN_HOSTS: 'cdn.jsdelivr.net, cdnjs.cloudflare.com' });
+    try {
+      const person = await signIn(other, 'owner@example.com');
+      const artifact = await person.publish({ type: 'html', content: '<p>hi</p>' });
+      const policy = policyOf(await person.as(`/a/${artifact.slug}/content`));
+      const hosts = 'https://cdn.jsdelivr.net https://cdnjs.cloudflare.com';
+      expect(policy).toContain(`script-src 'unsafe-inline' 'unsafe-eval' blob: ${hosts};`);
+      expect(policy).toContain(`style-src 'unsafe-inline' ${hosts};`);
+      expect(policy).toContain(`font-src data: ${hosts};`);
+      expect(policy).toContain("connect-src 'none'");
+      expect(policy).toContain('img-src data: blob:;');
+    } finally {
+      other.close();
+    }
+  });
+
   it('lets the publisher own inline script and styles run inside the sandbox', async () => {
     const artifact = await owner.publish({ type: 'html', content: '<p>hi</p>' });
     const policy = policyOf(await owner.as(`/a/${artifact.slug}/content`));

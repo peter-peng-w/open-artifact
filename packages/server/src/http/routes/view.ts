@@ -46,25 +46,34 @@ import type { UserRow } from '../../db/schema.js';
  * this server's API or send anything anywhere. Images, fonts and media are limited
  * to data: and blob: URLs; an artifact cannot load a remote image, because a
  * remote image request is both a tracking beacon and a way to smuggle data out in
- * a URL. The practical rule for publishers: an artifact must be self-contained.
+ * a URL. The practical rule for publishers: an artifact must be self-contained,
+ * except for scripts, styles and fonts from the hosts named in
+ * ARTIFACT_CDN_HOSTS, which is how a page that loads MathJax or Plotly from a
+ * public CDN works without being rewritten.
  */
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline' 'unsafe-eval' blob:",
-  "style-src 'unsafe-inline'",
-  'img-src data: blob:',
-  'font-src data:',
-  'media-src data: blob:',
-  "connect-src 'none'",
-  "frame-src 'none'",
-  "object-src 'none'",
-  "form-action 'none'",
-  "base-uri 'none'",
-  'sandbox allow-scripts',
-].join('; ');
+function contentSecurityPolicy(cdnHosts: string[]): string {
+  const from = cdnHosts.length > 0 ? ` ${cdnHosts.join(' ')}` : '';
+  return [
+    "default-src 'none'",
+    `script-src 'unsafe-inline' 'unsafe-eval' blob:${from}`,
+    `style-src 'unsafe-inline'${from}`,
+    'img-src data: blob:',
+    `font-src data:${from}`,
+    'media-src data: blob:',
+    "connect-src 'none'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "form-action 'none'",
+    "base-uri 'none'",
+    // Popups only so that a link can open in its own tab, as an ordinary page.
+    // The frame still cannot navigate the app or itself anywhere useful.
+    'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox',
+  ].join('; ');
+}
 
 export function registerViewRoutes(app: Hono<AppEnv>, context: AppContext): void {
   const { artifacts, sharing, config } = context;
+  const policy = contentSecurityPolicy(config.artifactCdnHosts);
 
   /**
    * The artifact's own bytes. HTML artifacts are loaded from here into a
@@ -74,7 +83,7 @@ export function registerViewRoutes(app: Hono<AppEnv>, context: AppContext): void
     const artifact = artifacts.getBySlug(c.req.param('slug'));
     requireAccess(callerOf(c), readerFacts(c, context, artifact), 'view');
 
-    c.header('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+    c.header('Content-Security-Policy', policy);
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'no-referrer');
     c.header('Cache-Control', 'private, no-store');

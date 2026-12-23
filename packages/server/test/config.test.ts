@@ -160,6 +160,14 @@ describe('loadConfig', () => {
   it('does not require SMTP in development', () => {
     expect(loadConfig({ ...MINIMAL, NODE_ENV: 'development' }).smtp).toBeNull();
   });
+
+  it('takes only plain host names for the artifact CDNs, since they go into a security header', () => {
+    expect(loadConfig(MINIMAL).artifactCdnHosts).toEqual([]);
+    expect(loadConfig({ ...MINIMAL, ARTIFACT_CDN_HOSTS: 'cdn.jsdelivr.net' }).artifactCdnHosts).toEqual(['https://cdn.jsdelivr.net']);
+    for (const bad of ['*', '*.example.com', 'https://cdn.jsdelivr.net', 'x.com; script-src *', "'unsafe-inline'", 'localhost']) {
+      expect(captureError({ ...MINIMAL, ARTIFACT_CDN_HOSTS: bad }).message).toContain('ARTIFACT_CDN_HOSTS');
+    }
+  });
 });
 
 function captureError(env: Record<string, string | undefined>): ConfigError {

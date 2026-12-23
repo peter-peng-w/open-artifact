@@ -1053,6 +1053,12 @@ export const API_OPERATIONS: Record<string, Operation> = {
     auth: 'required',
     responses: { '204': 'Marked, or it already was', '401': 'Not signed in' },
   },
+  'POST /api/notifications/read-batch': {
+    summary: 'Mark several notifications as read',
+    description: 'Body: { ids }.',
+    auth: 'required',
+    responses: { '200': '{ marked }', '401': 'Not signed in' },
+  },
   'POST /api/notifications/read-all': {
     summary: 'Mark everything as read',
     auth: 'required',

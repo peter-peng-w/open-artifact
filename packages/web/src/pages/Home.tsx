@@ -93,7 +93,7 @@ export function Home({
           type="button"
           onClick={() => void newDashboard.create()}
           disabled={newDashboard.busy}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[--radius-sm] border border-line px-3 text-[13.5px] font-medium text-ink-2 transition-colors hover:bg-sunken hover:text-ink disabled:opacity-60"
+          className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[--radius-sm] border border-line px-3 text-[13.5px] font-medium text-ink-2 transition-colors hover:bg-sunken hover:text-ink disabled:opacity-60"
         >
           <Glyph name="plus" size={13} />
           New dashboard
@@ -101,7 +101,7 @@ export function Home({
         <button
           type="button"
           onClick={() => requestNewDeck()}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[--radius-sm] border border-line px-3 text-[13.5px] font-medium text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
+          className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[--radius-sm] border border-line px-3 text-[13.5px] font-medium text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
         >
           <Glyph name="plus" size={13} />
           New deck
@@ -367,7 +367,8 @@ function Row({
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[14px] font-medium text-ink">{title}</span>
-            <UnreadDot id={id} />
+            {/* A row that says why it is unread needs no mark besides. */}
+            {!trailing && <UnreadDot id={id} />}
           </span>
           {byline && <span className="block truncate text-[11.5px] text-ink-3">{byline}</span>}
         </span>
@@ -397,7 +398,7 @@ function Row({
           </Badge>
         ) : null}
 
-        <span className="shrink-0 text-[11.5px] tabular-nums text-ink-3">
+        <span className={['shrink-0 text-[11.5px] tabular-nums text-ink-3', trailing ? 'hidden sm:inline' : ''].join(' ')}>
           <RelativeTime iso={updatedAt} />
         </span>
       </Link>

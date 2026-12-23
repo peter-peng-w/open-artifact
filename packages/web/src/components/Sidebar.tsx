@@ -65,7 +65,7 @@ export function AppFrame({
   // dashboard opens it again. Somebody who has set a preference keeps it.
   useEffect(() => {
     if (readPreference() !== null) return;
-    setCollapsed(focusMode);
+    setCollapsed(focusMode || onAPhone());
   }, [focusMode]);
 
   function toggle() {
@@ -90,7 +90,12 @@ export function AppFrame({
 }
 
 function initialCollapsed(focusMode: boolean): boolean {
-  return readPreference() ?? focusMode;
+  return readPreference() ?? (focusMode || onAPhone());
+}
+
+/** Too narrow for the sidebar and the page beside each other. */
+function onAPhone(): boolean {
+  return window.matchMedia('(max-width: 640px)').matches;
 }
 
 function readPreference(): boolean | null {

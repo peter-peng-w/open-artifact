@@ -107,6 +107,22 @@ The title comes from the first heading, or from `<title>` in HTML. Pass
 `--title "Something else"` only if the user asked for a particular title; a title
 set that way is kept and never re-derived when you update the artifact.
 
+### Filing it under a project
+
+When the page belongs to a project, file it in that project's folder as you
+publish. People the folder is shared with can then open it, and it shows as
+unread to them and to the user:
+
+```bash
+open-artifact publish ablation.html --folder "Project A" --json
+```
+
+The folder is found by name, whatever its case, and made if there is none.
+`--folder "Project A/Ablations"` nests one inside another. If you do not know
+which project a page belongs to, ask once and use the same folder from then on.
+The response adds `"folder"` and `"folderCreated"`. When `folderCreated` is true
+and you expected the folder to be there, tell the user: the name may be misspelt.
+
 ## Reading one back
 
 You will often need the document again in a later session, when the local file

@@ -150,14 +150,18 @@ describe('sharing a folder with a person', () => {
     expect(state.inheritedFrom.map((folder) => folder.name)).toEqual(['Shared']);
   });
 
-  it('stamps the default deadline on the first share, and grants nothing once it passes', async () => {
+  it('lasts until the owner says otherwise, grants nothing past a deadline, and sharing again revives it', async () => {
     const folder = await makeFolder(owner, { name: 'Launch' });
     await file(owner, artifact.id, folder.id);
     const state = (await (await shareFolder(folder.id, 'colleague@example.com')).json()) as FolderState;
-    expect(state.expiresAt).not.toBeNull();
+    expect(state.expiresAt).toBeNull();
 
     server.database.raw.prepare('UPDATE folders SET expires_at = ? WHERE id = ?').run('2000-01-01T00:00:00.000Z', folder.id);
     expect(await canOpen(colleague, artifact.id)).toBe(404);
+
+    const again = (await (await shareFolder(folder.id, 'colleague@example.com')).json()) as FolderState;
+    expect(again.expiresAt).toBeNull();
+    expect(await canOpen(colleague, artifact.id)).toBe(200);
   });
 
   it('is the owner’s alone to change', async () => {

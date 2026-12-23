@@ -332,3 +332,32 @@ describe('the exit codes an agent branches on', () => {
     for (const [, code] of failures) expect(code).toBeGreaterThan(0);
   });
 });
+
+describe('filing it in a folder', () => {
+  beforeEach(signIn);
+
+  it('makes the folder the first time and finds it, whatever its case, after that', async () => {
+    const file = writeArtifact('run.html', '<!doctype html><html><body><h1>Run</h1></body></html>');
+    expect(await cli('publish', file, '--folder', 'Project A', '--json')).toBe(0);
+    expect(printedJson()).toMatchObject({ ok: true, folder: 'Project A', folderCreated: true });
+    const { id } = printedJson() as { id: string };
+
+    expect(await cli('publish', file, '--id', id, '--folder', 'project a', '--json')).toBe(0);
+    expect(printedJson()).toMatchObject({ updated: true, folder: 'Project A', folderCreated: false });
+  });
+
+  it('nests with a slash', async () => {
+    const file = writeArtifact('run.html', '<!doctype html><html><body><h1>Run</h1></body></html>');
+    expect(await cli('publish', file, '--folder', 'Project A / Ablations', '--json')).toBe(0);
+    expect(printedJson()).toMatchObject({ folder: 'Project A/Ablations', folderCreated: true });
+    expect(await cli('publish', file, '--folder', 'Project A', '--json')).toBe(0);
+    expect(printedJson()).toMatchObject({ folderCreated: false });
+  });
+
+  it('publishes nothing when the folder has no name', async () => {
+    const file = writeArtifact('run.html', '<!doctype html><html><body><h1>Run</h1></body></html>');
+    expect(await cli('publish', file, '--folder', ' / ', '--json')).toBe(EXIT_CODES.usage);
+    await cli('list', '--json');
+    expect(printedJson()).toMatchObject({ artifacts: [] });
+  });
+});

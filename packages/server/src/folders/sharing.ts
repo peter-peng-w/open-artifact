@@ -35,7 +35,6 @@ import { folderChain, isFolderExpired } from './grants.js';
 import {
   parseExpiry,
   expiryDeadline,
-  DEFAULT_EXPIRY,
   PUBLIC_EXPIRY,
   DEFAULT_SHARE_ROLE,
   type ExpirySpec,
@@ -144,6 +143,7 @@ export class FolderSharingService {
       throw new ApiError('validation_failed', 'That is your own address. The folder is already yours.');
     }
     this.sharing.requireShareableInWorkspace(folder.workspaceId, address);
+    this.clearPassedExpiry(folderId);
 
     const existing = this.db
       .select()
@@ -167,7 +167,6 @@ export class FolderSharingService {
       createdByUserId: sharedByUserId,
       notifiedAt: null,
     };
-    this.stampDefaultExpiryIfFirstGrant(folderId);
     this.db.insert(folderShares).values(share).run();
     return { share, isNew: true };
   }
@@ -199,7 +198,7 @@ export class FolderSharingService {
         `Sharing with everybody at ${normalised} would share with anybody who has an email address there, which is most of the internet. Share with the individual addresses instead.`,
       );
     }
-    this.requireFolder(folderId);
+    this.clearPassedExpiry(folderId);
 
     const existing = this.db
       .select()
@@ -213,7 +212,6 @@ export class FolderSharingService {
       return { isNew: false };
     }
 
-    this.stampDefaultExpiryIfFirstGrant(folderId);
     this.db
       .insert(folderDomainShares)
       .values({ id: newId('fds'), folderId, domain: normalised, role, createdAt: nowIso(), createdByUserId: sharedByUserId })
@@ -235,7 +233,7 @@ export class FolderSharingService {
     if (role !== null) requireRole(role);
     const folder = this.requireFolder(folderId);
     if ((folder.workspaceRole ?? null) === role) return false;
-    if (role !== null) this.stampDefaultExpiryIfFirstGrant(folderId);
+    if (role !== null) this.clearPassedExpiry(folderId);
     this.db.update(folders).set({ workspaceRole: role }).where(eq(folders.id, folderId)).run();
     return true;
   }
@@ -431,18 +429,16 @@ export class FolderSharingService {
   // Expiry, as for artifacts
   // ---------------------------------------------------------------------------
 
-  /** The default deadline lands with the first grant, not at creation (see SharingService). */
-  private stampDefaultExpiryIfFirstGrant(folderId: string): void {
+  /**
+   * A folder is a project people work on together, so sharing one lasts until
+   * its owner says otherwise (upstream gives it 90 days). Sharing again after a
+   * deadline passed has to bring the folder back.
+   */
+  private clearPassedExpiry(folderId: string): void {
     const folder = this.requireFolder(folderId);
-    const spec = parseExpiry(DEFAULT_EXPIRY);
-    if (!spec) return;
-    // Sharing again after the deadline passed has to bring the folder back.
     if (folder.expiresAt && isFolderExpired(folder)) {
-      this.db.update(folders).set({ expiresAt: expiryDeadline(spec, nowIso()) }).where(eq(folders.id, folderId)).run();
-      return;
+      this.db.update(folders).set({ expiresAt: null }).where(eq(folders.id, folderId)).run();
     }
-    if (folder.expiresAt || this.hasAnyGrant(folderId)) return;
-    this.db.update(folders).set({ expiresAt: expiryDeadline(spec, nowIso()) }).where(eq(folders.id, folderId)).run();
   }
 
   /** Brings the deadline in, never out. An expired deadline counts as none. */

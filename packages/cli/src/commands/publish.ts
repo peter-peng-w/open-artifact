@@ -28,6 +28,8 @@ export interface PublishOptions {
   /** Update this artifact instead of creating a new one. */
   id?: string | undefined;
   title?: string | undefined;
+  /** File it here. The folder's name, or its path as Project/Part. Made if there is none. */
+  folder?: string | undefined;
   instance?: string | undefined;
 }
 
@@ -43,6 +45,8 @@ export async function publish(
 
   const { content, type } = readArtifactFile(options.file);
   const client = clientFor(context, options.instance);
+  // Before publishing, so a folder that cannot be used does not leave a page behind, filed nowhere.
+  const folder = options.folder === undefined ? null : await folderCalled(client, options.folder);
 
   const artifact = options.id
     ? await update(client, options.id, { content, type, title: options.title })
@@ -55,10 +59,18 @@ export async function publish(
         }),
       });
 
+  if (folder) {
+    await client.request(`/api/artifacts/${artifact.id}/folder`, {
+      method: 'PUT',
+      body: JSON.stringify({ folderId: folder.id }),
+    });
+  }
+
   if (!context.json) {
     context.print('');
     context.print(`  ${artifact.title}`);
     context.print(`  ${artifact.url}`);
+    if (folder) context.print(`  in ${folder.path}${folder.created ? ' (new folder)' : ''}`);
     context.print('');
   }
 
@@ -70,7 +82,41 @@ export async function publish(
     type: artifact.type,
     version: artifact.version,
     updated: options.id !== undefined,
+    ...(folder ? { folder: folder.path, folderCreated: folder.created } : {}),
   };
+}
+
+interface FolderRow {
+  id: string;
+  parentId: string | null;
+  name: string;
+}
+
+/** Finds a folder by its path, making whatever part of it is missing. Case does not matter. */
+async function folderCalled(
+  client: ReturnType<typeof clientFor>,
+  path: string,
+): Promise<{ id: string; path: string; created: boolean }> {
+  const names = path.split('/').map((name) => name.trim()).filter((name) => name !== '');
+  if (names.length === 0) {
+    throw new CliError('usage', 'Which folder?', { hint: 'Run: open-artifact publish report.html --folder "Project A"' });
+  }
+
+  const { folders } = await client.request<{ folders: FolderRow[] }>('/api/folders');
+  let parentId: string | null = null;
+  let created = false;
+  const found: string[] = [];
+  for (const name of names) {
+    let folder = folders.find((one) => (one.parentId ?? null) === parentId && one.name.toLowerCase() === name.toLowerCase());
+    if (!folder) {
+      folder = await client.request<FolderRow>('/api/folders', { method: 'POST', body: JSON.stringify({ name, parentId }) });
+      folders.push(folder);
+      created = true;
+    }
+    parentId = folder.id;
+    found.push(folder.name);
+  }
+  return { id: parentId!, path: found.join('/'), created };
 }
 
 async function update(

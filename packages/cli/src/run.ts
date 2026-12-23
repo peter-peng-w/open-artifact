@@ -170,6 +170,7 @@ async function dispatch(
         file: parsed.positional[0],
         id: stringFlag(parsed.flags, 'id'),
         title: stringFlag(parsed.flags, 'title'),
+        folder: stringFlag(parsed.flags, 'folder'),
         instance,
       });
 
@@ -292,6 +293,8 @@ const HELP = `
   Artifacts
     publish FILE [--id ID] [--title TITLE]  publish a .md or .html file, or
                                            update an existing artifact
+            [--folder NAME]                file it in a folder (a project), made
+                                           if there is none; Project/Part nests
     get ID|URL [--out FILE]                 read one back, content and all
     list                                    everything you have published
     delete ID --confirm                     delete an artifact, permanently

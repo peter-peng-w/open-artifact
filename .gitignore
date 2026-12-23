@@ -22,3 +22,5 @@ blob-report/
 .DS_Store
 .env.local
 demo-store/
+deploy/standalone/.env
+deploy/standalone/backups/

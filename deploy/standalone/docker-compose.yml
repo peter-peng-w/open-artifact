@@ -1,0 +1,63 @@
+# Everything a machine with nothing on it needs: the app, a web server that gets
+# its own certificate, and a nightly backup. Written by install.sh next to .env.
+
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/peter-peng-w/open-artifact:latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      DATABASE_PATH: /data/open-artifact.db
+    # Not published: only Caddy, on this network, can reach it.
+    expose: ['3000']
+    volumes:
+      - data:/data
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+
+  # A consistent copy of the live database every night, kept for two weeks.
+  # Copying the file itself while the app writes to it would give a broken one.
+  backup:
+    image: alpine:3.20
+    restart: unless-stopped
+    depends_on: [app]
+    volumes:
+      - data:/data:ro
+      - ./backups:/backups
+    command:
+      - /bin/sh
+      - -c
+      - |
+        until apk add --no-cache sqlite >/dev/null 2>&1; do sleep 30; done
+        while true; do
+          stamp=$$(date -u +%Y%m%dT%H%M%SZ)
+          if [ -f /data/open-artifact.db ] && sqlite3 /data/open-artifact.db ".backup '/backups/open-artifact-$$stamp.db'"; then
+            gzip -f "/backups/open-artifact-$$stamp.db" && echo "backed up $$stamp"
+            find /backups -name 'open-artifact-*.db.gz' -mtime +14 -delete
+            sleep 86400
+          else
+            echo "nothing to back up yet, or it failed at $$stamp"; sleep 60
+          fi
+        done
+    logging: *logging
+
+volumes:
+  data:
+  caddy-data:
+  caddy-config:

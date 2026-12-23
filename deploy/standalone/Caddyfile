@@ -1,0 +1,8 @@
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		# The app counts requests per address by this header, so it has to be the
+		# one Caddy saw and not one a visitor sent.
+		header_up X-Forwarded-For {remote_host}
+	}
+}

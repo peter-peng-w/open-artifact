@@ -20,6 +20,7 @@ beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'open-artifact-version-'));
   process.env.OPEN_ARTIFACT_HOME = home;
   // The suite disables the check; this file is where we exercise it.
+  process.env.OPEN_ARTIFACT_NPM_UPDATE_CHECK = '1';
   delete process.env.OPEN_ARTIFACT_NO_UPDATE_CHECK;
   delete process.env.NO_UPDATE_NOTIFIER;
   delete process.env.CI;
@@ -27,6 +28,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.OPEN_ARTIFACT_HOME;
+  delete process.env.OPEN_ARTIFACT_NPM_UPDATE_CHECK;
   process.env.OPEN_ARTIFACT_NO_UPDATE_CHECK = '1';
   rmSync(home, { recursive: true, force: true });
 });

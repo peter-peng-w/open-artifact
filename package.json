@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "pnpm --filter @open-artifact/shared build && pnpm --filter @open-artifact/doc build && pnpm --filter @open-artifact/dashboard build && pnpm --filter @open-artifact/deck build && pnpm --filter @open-artifact/web build",
+    "build": "pnpm --filter @open-artifact/shared build && pnpm --filter @open-artifact/doc build && pnpm --filter @open-artifact/dashboard build && pnpm --filter @open-artifact/deck build && pnpm --filter @open-artifact/web build && pnpm --filter open-artifact pack:instance",
     "test": "pnpm -r test",
     "lint": "eslint .",
     "typecheck": "pnpm --filter @open-artifact/shared build && pnpm --filter @open-artifact/doc build && pnpm --filter @open-artifact/dashboard build && pnpm --filter @open-artifact/deck build && pnpm -r typecheck"

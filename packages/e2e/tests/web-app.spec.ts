@@ -275,7 +275,7 @@ test('the front door explains how to start, and the invited reader is not sold t
   // The block is one line: install the CLI, then read this instance's own
   // /setup.md and follow it. The long instructions live at that URL.
   const block = page.locator('pre');
-  await expect(block).toContainText('npm install -g open-artifact');
+  await expect(block).toContainText('/cli/open-artifact.tgz');
   await expect(block).toContainText(`${server.baseUrl}/setup.md`);
 
   // Somebody who followed a colleague's link came to read, not to be pitched.

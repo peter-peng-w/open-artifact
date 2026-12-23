@@ -36,7 +36,7 @@ describe('/setup.md', () => {
 
   it('carries the steps an assistant needs to set itself up', async () => {
     const body = await (await server.request('/setup.md')).text();
-    expect(body).toContain('npm install -g open-artifact --registry https://registry.npmjs.org/');
+    expect(body).toContain('/cli/open-artifact.tgz');
     expect(body).toContain('open-artifact whoami --json');
   });
 
@@ -71,7 +71,7 @@ describe('/llms.txt', () => {
     const body = await (await server.request('/llms.txt')).text();
     expect(body).toContain('# Open Artifact');
     expect(body).toContain(`${TEST_BASE_URL}/setup.md`);
-    expect(body).toContain('github.com/iBala/open-artifact');
+    expect(body).toContain('github.com/peter-peng-w/open-artifact');
     // Instance URLs are dynamic; the hardcoded prod address must not leak in.
     // (The hello@open-artifact.com support address is a fixed contact, not an
     // instance URL, so it is allowed.)

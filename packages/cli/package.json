@@ -35,6 +35,7 @@
   },
   "scripts": {
     "build": "esbuild src/bin.ts --bundle --platform=node --format=esm --target=node20 --packages=bundle --outfile=dist/bin.js && chmod +x dist/bin.js",
+    "pack:instance": "node scripts/pack-for-instance.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepublishOnly": "pnpm build",
     "test": "vitest run --passWithNoTests"

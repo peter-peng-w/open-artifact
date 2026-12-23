@@ -32,7 +32,7 @@ COPY packages/deck/package.json packages/deck/
 COPY packages/server/package.json packages/server/
 COPY packages/web/package.json packages/web/
 COPY packages/cli/package.json packages/cli/
-RUN pnpm install --frozen-lockfile --filter @open-artifact/shared --filter @open-artifact/doc --filter @open-artifact/dashboard --filter @open-artifact/deck --filter @open-artifact/server --filter @open-artifact/web
+RUN pnpm install --frozen-lockfile --filter @open-artifact/shared --filter @open-artifact/doc --filter @open-artifact/dashboard --filter @open-artifact/deck --filter @open-artifact/server --filter @open-artifact/web --filter open-artifact
 
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
@@ -41,6 +41,8 @@ COPY packages/dashboard packages/dashboard
 COPY packages/deck packages/deck
 COPY packages/server packages/server
 COPY packages/web packages/web
+COPY packages/cli packages/cli
+COPY skill skill
 
 # The web app is built into packages/server/public, which the server serves. One
 # origin for the app and the API is what keeps the session cookie simple and
@@ -50,6 +52,7 @@ RUN pnpm --filter @open-artifact/shared build \
  && pnpm --filter @open-artifact/dashboard build \
  && pnpm --filter @open-artifact/deck build \
  && pnpm --filter @open-artifact/web build \
+ && pnpm --filter open-artifact pack:instance \
  && pnpm --filter @open-artifact/server build
 
 # Production dependencies only, resolved into a plain node_modules the runtime
@@ -91,10 +94,10 @@ WORKDIR /app
 # and .rtf into .docx for import; Chromium prints docs to PDF for export. Both
 # are optional: without them the server says so and the app falls back (save
 # as .docx first; the browser's own Print). Together they add about 2 GB
-# unpacked, so a small server can build without them by passing it empty:
-#   docker build --build-arg WITH_CONVERTERS= .
+# unpacked, so this version leaves them out. To have them:
+#   docker build --build-arg WITH_CONVERTERS=1 .
 # Empty, not 0: the ENV lines below can only test whether it is set.
-ARG WITH_CONVERTERS=1
+ARG WITH_CONVERTERS=
 RUN case "$WITH_CONVERTERS" in 1|"") ;; \
       *) echo "WITH_CONVERTERS must be 1 or empty, got: $WITH_CONVERTERS" >&2; exit 1 ;; \
     esac \

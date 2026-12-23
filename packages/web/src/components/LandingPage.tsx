@@ -49,7 +49,7 @@ export function LandingPage({
   };
 
   const mcpUrl = `${instance}/mcp`;
-  const claudeCodeSnippet = `/plugin marketplace add iBala/open-artifact\n/plugin install open-artifact@open-artifact`;
+  const claudeCodeSnippet = `/plugin marketplace add peter-peng-w/open-artifact\n/plugin install open-artifact@open-artifact`;
   const cliSnippet = setupPrompt(instance);
 
   return (

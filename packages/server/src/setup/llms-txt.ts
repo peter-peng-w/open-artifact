@@ -27,12 +27,12 @@ republished, and say so plainly when the text they pointed at is gone.
 
 - [Set up an assistant](${baseUrl}/setup.md): install the CLI and follow the
   steps, or connect over MCP. Terminal assistants run
-  \`npm install -g open-artifact\` and read ${baseUrl}/setup.md; assistants with
+  \`npm install -g ${baseUrl}/cli/open-artifact.tgz\` and read ${baseUrl}/setup.md; assistants with
   no terminal add ${baseUrl}/mcp as a custom connector.
 
 ## Docs and source
 
-- [GitHub repository](https://github.com/iBala/open-artifact): source code,
+- [GitHub repository](https://github.com/peter-peng-w/open-artifact): source code,
   self-hosting guide, and issues.
 - [API reference](${baseUrl}/api/docs): the OpenAPI contract the CLI, web app and
   MCP endpoint all speak.

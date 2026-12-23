@@ -14,7 +14,7 @@
 import { useState } from 'react';
 
 export function setupPrompt(instance: string): string {
-  return `Set up Open Artifact for me. Install the CLI — npm install -g open-artifact --registry https://registry.npmjs.org/ — then read ${instance}/setup.md and follow it to sign me in and set yourself up.`;
+  return `Set up Open Artifact for me. Install the CLI — npm install -g ${instance}/cli/open-artifact.tgz — then read ${instance}/setup.md and follow it to sign me in and set yourself up.`;
 }
 
 export function SetupGuide({

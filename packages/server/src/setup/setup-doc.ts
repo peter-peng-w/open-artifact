@@ -15,9 +15,11 @@
  * apps), so the assistant edits the right file instead of guessing.
  */
 
-const SKILL_URL = 'https://raw.githubusercontent.com/iBala/open-artifact/main/skill/SKILL.md';
-
 export function setupDoc(baseUrl: string): string {
+  // Both come from this instance, so what an assistant installs always fits the
+  // server it talks to. The package of the same name on npm is the original one.
+  const skillUrl = `${baseUrl}/cli/SKILL.md`;
+  const cliUrl = `${baseUrl}/cli/open-artifact.tgz`;
   return `# Set up Open Artifact
 
 You are an AI assistant. Follow these steps so you can publish documents to Open
@@ -41,11 +43,11 @@ comments people leave on them.
 
 ## Command-line setup
 
-1. **Install the CLI** from public npm (the \`--registry\` matters if the user's
-   npm points at a private one):
+1. **Install the CLI** from this instance. The package called \`open-artifact\` on
+   npm is a different version; if it is installed, this replaces it:
 
    \`\`\`
-   npm install -g open-artifact --registry https://registry.npmjs.org/
+   npm install -g ${cliUrl}
    \`\`\`
 
 2. **Sign the user in.** Ask them for their email address, then run:
@@ -62,7 +64,7 @@ comments people leave on them.
    open-artifact login --instance ${baseUrl} --email THEIR_EMAIL --code THE_CODE --label "YOUR_NAME"
    \`\`\`
 
-3. **Learn how to use it.** Read ${SKILL_URL} and save it where you read skills
+3. **Learn how to use it.** Read ${skillUrl} and save it where you read skills
    from, so you know when and how to publish. For example
    \`~/.claude/skills/open-artifact/SKILL.md\` for Claude Code,
    \`~/.codex/skills/open-artifact/SKILL.md\` for Codex, or

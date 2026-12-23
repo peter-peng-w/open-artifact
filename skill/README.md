@@ -7,7 +7,7 @@ something and how to read what comes back. It works by running the
 ## 1. Install the command line
 
 ```bash
-npm install -g open-artifact
+npm install -g https://artifacts.example.com/cli/open-artifact.tgz
 ```
 
 ## 2. Sign in, once
@@ -32,7 +32,7 @@ sits next to the `SKILL.md`, and the repository root carries the marketplace tha
 lists it. So instead of copying anything:
 
 ```
-/plugin marketplace add iBala/open-artifact
+/plugin marketplace add peter-peng-w/open-artifact
 /plugin install open-artifact@open-artifact
 ```
 

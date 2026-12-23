@@ -37,17 +37,20 @@ open-artifact whoami --json
   a loop.
 
 `command not found` means the command line itself is missing, which is the
-normal state right after installing this as a plugin. Install it and carry on:
+normal state right after installing this as a plugin. It is installed from the
+instance the user publishes to, so ask for its address if you do not know it:
 
 ```bash
-npm install -g open-artifact
+npm install -g https://artifacts.example.com/cli/open-artifact.tgz
 ```
+
+Do not install `open-artifact` from npm. That is a different version, without
+some of what is described here.
 
 ## Keeping the CLI current
 
-When a `--json` result carries `"updateAvailable": true`, the CLI is out of date,
-and a command that failed may exist in the newer version. Tell the user, and with
-their yes run the `upgradeCommand` from the result, then retry.
+If a command or a flag described here is not known, the CLI is older than the
+instance. Run the install command above again, then retry.
 
 ## Signing in
 
@@ -512,10 +515,10 @@ Branch on these rather than on the message text.
 
 ## Installing
 
-The CLI is an npm package:
+The instance serves the CLI that fits it:
 
 ```bash
-npm install -g open-artifact --registry https://registry.npmjs.org/
+npm install -g <your instance URL>/cli/open-artifact.tgz
 ```
 
 Then sign in once with `open-artifact login --instance <your instance URL>`.

@@ -17,6 +17,10 @@
 > - **Links in HTML pages open in a new tab**, and pages may load scripts and fonts
 >   from public CDNs you name in `ARTIFACT_CDN_HOSTS`.
 >
+> - **Each instance serves its own command line** at `/cli/open-artifact.tgz`, so agents
+>   get the one that knows these changes and not the original from npm.
+> - **`deploy/standalone`** sets up an empty server with one script.
+>
 > Its own tables live in `packages/server/src/hub` with their own migrations, so
 > changes from the original can be merged in without renumbering anything.
 
@@ -121,7 +125,7 @@ Three ways in, depending on the assistant.
 wired up:
 
 ```
-/plugin marketplace add iBala/open-artifact
+/plugin marketplace add peter-peng-w/open-artifact
 /plugin install open-artifact@open-artifact
 ```
 
@@ -134,7 +138,7 @@ open-artifact.com, add your fork's marketplace instead — the plugin is the
 assistant one sentence and let it set itself up:
 
 > Set up Open Artifact for me. Install the CLI —
-> `npm install -g open-artifact --registry https://registry.npmjs.org/` — then
+> `npm install -g https://YOUR-INSTANCE/cli/open-artifact.tgz` — then
 > read `https://open-artifact.com/setup.md` and follow it.
 
 Every instance serves its own `/setup.md`, so swap in your own address when you

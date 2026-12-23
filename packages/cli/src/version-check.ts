@@ -70,6 +70,9 @@ export function updateNotice(update: UpdateInfo): string {
 
 /** Switched off in CI and scripts, the same levers people already know. */
 function isDisabled(): boolean {
+  // What npm calls newer is the original project's, and installing it would take
+  // this version's changes away. Updates come from the instance instead.
+  if (process.env.OPEN_ARTIFACT_NPM_UPDATE_CHECK !== '1') return true;
   return Boolean(
     process.env.OPEN_ARTIFACT_NO_UPDATE_CHECK ||
       process.env.NO_UPDATE_NOTIFIER ||

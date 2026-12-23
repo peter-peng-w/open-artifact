@@ -26,6 +26,7 @@ import { registerLegalRoutes } from './routes/legal.js';
 import { registerSharingRoutes } from './routes/sharing.js';
 import { registerCommentRoutes } from './routes/comments.js';
 import { registerNotificationRoutes } from './routes/notifications.js';
+import { registerReadRoutes } from '../hub/routes.js';
 import { registerMcpRoutes } from './routes/mcp.js';
 import { registerOAuthRoutes } from './routes/oauth.js';
 import { registerDocOpsRoutes } from './routes/doc-ops.js';
@@ -417,6 +418,7 @@ export function createApp({
   registerWorkspaceRoutes(app, context);
   registerHostRoutes(app, context);
   registerNotificationRoutes(app, context);
+  registerReadRoutes(app, context);
   registerMcpRoutes(app, context);
   registerOAuthRoutes(app, context);
   registerViewRoutes(app, context);

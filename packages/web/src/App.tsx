@@ -10,7 +10,7 @@
  * artifact from the sidebar does not refetch what is already on screen.
  */
 
-import { useEffect, useState, useCallback, createContext, useContext, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, useCallback, createContext, useContext, lazy, Suspense } from 'react';
 import { stripBase } from './base-path';
 import {
   endpoints,
@@ -32,6 +32,7 @@ import { Brands } from './pages/Brands.jsx';
 import { NotFound } from './pages/NotFound.jsx';
 import { AppFrame } from './components/Sidebar.jsx';
 import { StarsProvider, useStars } from './stars.jsx';
+import { UnreadProvider } from './unread.jsx';
 import { FoldersProvider } from './components/folders/FoldersProvider.jsx';
 import { NewDocHost } from './templates/NewDocHost.js';
 import { NewDeckHost } from './components/folders/new-deck.js';
@@ -126,9 +127,11 @@ function Shell() {
     <AccountContext.Provider value={account}>
       <StarsProvider>
         <FoldersProvider>
-          <SignedIn path={path} />
-          <NewDocHost />
-          <NewDeckHost />
+          <UnreadProvider>
+            <SignedIn path={path} />
+            <NewDocHost />
+            <NewDeckHost />
+          </UnreadProvider>
         </FoldersProvider>
       </StarsProvider>
     </AccountContext.Provider>
@@ -163,6 +166,18 @@ function SignedIn({ path }: { path: string }) {
   }, [stars]);
 
   useEffect(load, [load]);
+
+  // Coming back to the home page, or to this tab while on it, shows what was
+  // published in the meantime.
+  const cameFrom = useRef(path);
+  useEffect(() => {
+    const back = path === '/' && cameFrom.current !== '/';
+    cameFrom.current = path;
+    if (path !== '/') return;
+    if (back) load();
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, [path, load]);
 
   // A doc made by a template or an import, from anywhere, shows up in the lists.
   useEffect(() => {

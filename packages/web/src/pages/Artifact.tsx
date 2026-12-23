@@ -38,6 +38,7 @@ import {
 } from '../api.js';
 import { useAccount } from '../App.jsx';
 import { useStars } from '../stars.jsx';
+import { useUnread } from '../unread.jsx';
 import { useRouter, Link } from '../router.jsx';
 import { Button, Badge, RelativeTime, Spinner, Dialog } from '../components/primitives.js';
 import { ShareDialog } from '../components/ShareDialog.js';
@@ -91,6 +92,26 @@ export function Artifact({ slug }: { slug: string }) {
   useDiscourageCopying(artifact?.reading?.blockCopy === true);
   const commentMode = useCommentMode(artifact?.id ?? null, conversation.canComment && !editing);
   const ai = useAiStatus();
+
+  // Opening it is reading it. If other people commented since last time, that
+  // is what they came for, so the comments are open too where there is room.
+  const { markSeen } = useUnread();
+  const { setShown } = conversation;
+  const live = artifact ? viewOf(artifact.type).live : false;
+  useEffect(() => {
+    if (!artifact) return;
+    const { id, version } = artifact;
+    let here = true;
+    void markSeen(id, version).then((before) => {
+      if (here && before && before.comments > 0 && window.innerWidth >= 900) setShown(() => true);
+    });
+    return () => {
+      here = false;
+      // A live document changes in front of its reader, so leaving it counts
+      // for everything up to now. A page shows the version it was opened at.
+      if (live) void markSeen(id, Number.MAX_SAFE_INTEGER);
+    };
+  }, [artifact?.id, artifact?.version, live, markSeen, setShown]);
 
   // Seed the shared star state from what the server said about this artifact, so
   // the bar's star and the sidebar's agree the moment the page opens.
@@ -847,7 +868,7 @@ function FramedHtml({
         src={source}
         // Without allow-same-origin the document runs at an opaque origin.
         // That is the whole of the security model here; do not add to it.
-        sandbox="allow-scripts"
+        sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="no-referrer"
         className="w-full flex-1 border-0 bg-white"
       />

@@ -24,6 +24,7 @@ import {
 } from './Notifications.js';
 import { endpoints } from '../api.js';
 import { useStars } from '../stars.js';
+import { UnreadCount, UnreadDot, useUnread } from '../unread.jsx';
 import { ThemeControl } from './ThemeControl.js';
 import { useFolders } from './folders/FoldersProvider.js';
 import { FoldersSection, startArtifactDrag, isArtifactDrag, ARTIFACT_DRAG } from './folders/FolderTree.js';
@@ -114,6 +115,7 @@ function Sidebar({
   const { user } = useAccount();
   const stars = useStars();
   const folders = useFolders();
+  const news = useUnread();
   const newDoc = useNewDoc(data.refresh ?? noop);
   const newDashboard = useNewDashboard(data.refresh ?? noop);
   const [deleting, setDeleting] = useState<ArtifactSummary | null>(null);
@@ -152,7 +154,7 @@ function Sidebar({
 
   // Folders other people shared with you. What is in them lives there, not
   // also in "Shared with you" below.
-  const sharedFolders = useSharedFolders(`${path}:${data.shared.length}`);
+  const sharedFolders = useSharedFolders(`${path}:${data.shared.length}:${news.list.length}`);
   const inSharedFolder = new Set((sharedFolders?.items ?? []).map((item) => item.artifactId));
   for (const artifact of sharedFolders?.artifacts ?? []) {
     if (!known.has(artifact.id)) {
@@ -290,7 +292,7 @@ function Sidebar({
 
       <nav aria-label="Workspace" className="oa-scroll flex-1 overflow-y-auto px-2.5 pb-3">
         <div className="flex flex-col gap-px">
-          <NavRow to="/" icon="home" label="Home" active={path === '/' || path === '/login'} />
+          <NavRow to="/" icon="home" label="Home" active={path === '/' || path === '/login'} unread={news.list.length} />
           <button
             type="button"
             onClick={openSearch}
@@ -515,11 +517,13 @@ function NavRow({
   icon,
   label,
   active,
+  unread = 0,
 }: {
   to: string;
   icon: React.ComponentProps<typeof Glyph>['name'];
   label: string;
   active: boolean;
+  unread?: number;
 }) {
   return (
     <Link
@@ -530,7 +534,8 @@ function NavRow({
       ].join(' ')}
     >
       <Glyph name={icon} size={15} className={active ? 'text-ink' : 'text-ink-3'} />
-      {label}
+      <span className="flex-1">{label}</span>
+      <UnreadCount count={unread} />
     </Link>
   );
 }
@@ -640,6 +645,7 @@ function ArtifactLink({
           </span>
           {subtitle && <span className="block truncate text-[11px] text-ink-3">{subtitle}</span>}
         </span>
+        <UnreadDot id={artifact.id} />
       </Link>
       <span className="flex shrink-0 items-center pr-1">
         {onToggleStar && <StarToggle starred={starred} onToggle={onToggleStar} />}

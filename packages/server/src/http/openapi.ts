@@ -379,6 +379,29 @@ export const API_OPERATIONS: Record<string, Operation> = {
       '404': 'No such artifact, or you cannot see it',
     },
   },
+  'GET /api/unread': {
+    summary: 'What you have not read yet',
+    description:
+      'Everything you can open that you never opened in the browser, that was published again since, or that somebody else commented on since. Newest change first. Your own artifacts count too, because an agent publishes in your name.',
+    auth: 'required',
+    responses: { '200': '{ artifacts }, each with unread: { isNew, updated, comments }', '401': 'Not signed in' },
+  },
+  'POST /api/unread/clear': {
+    summary: 'Mark everything you can open as read',
+    auth: 'required',
+    responses: { '204': 'Done', '401': 'Not signed in' },
+  },
+  'PUT /api/artifacts/:id/seen': {
+    summary: 'Mark one artifact as read',
+    description: 'Send { version }, the version you have open. The web app does this when a page is opened; agents should not.',
+    auth: 'required',
+    responses: {
+      '200': '{ before }, what was unread about it until now',
+      '400': 'No version number',
+      '401': 'Not signed in',
+      '404': 'No such artifact, or you cannot see it',
+    },
+  },
   'POST /api/artifacts/:id/assets': {
     summary: 'Upload a file to an artifact',
     description:
@@ -771,7 +794,7 @@ export const API_OPERATIONS: Record<string, Operation> = {
   'POST /api/folders/:id/sharing/people': {
     summary: 'Share a folder with somebody',
     description:
-      'Body: { email, role? } with role "viewer", "commenter" or "editor". They must be in the folder’s workspace. A new share emails them once; sharing again with another role changes the role. Sharing a folder for the first time sets it to expire in 90 days.',
+      'Body: { email, role? } with role "viewer", "commenter" or "editor". They must be in the folder’s workspace. A new share emails them once; sharing again with another role changes the role. A shared folder does not expire unless its owner gives it a deadline; sharing it again after one passed takes the deadline off.',
     auth: 'required',
     responses: {
       '200': 'Already shared; role updated if it changed',

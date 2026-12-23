@@ -9,8 +9,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { endpoints, type SharedArtifact, type SharedFolderListing } from '../../api.js';
-import { artifactIdsIn, buildTree, type FolderNode } from './tree.js';
+import { artifactIdsIn, artifactsUnder, buildTree, type FolderNode } from './tree.js';
 import { FolderGlyph, Glyph } from './icons.js';
+import { UnreadCount, useUnread } from '../../unread.jsx';
 
 const EXPANDED_KEY = 'oa.sharedFolders.expanded';
 
@@ -118,6 +119,7 @@ function SharedFolderRow({
   renderArtifact: (artifact: SharedArtifact, depth: number) => React.ReactNode;
 }) {
   const { folder, children, depth } = node;
+  const unread = useUnread();
   const open = expanded.has(folder.id);
   const filed = artifactIdsIn(listing, folder.id)
     .map((id) => byId.get(id))
@@ -146,6 +148,7 @@ function SharedFolderRow({
             <span className="block truncate">{folder.name}</span>
             {depth === 0 && owner && <span className="block truncate text-[11px] text-ink-3">{owner}</span>}
           </span>
+          <UnreadCount count={unread.countIn(artifactsUnder(listing, folder.id))} />
         </span>
       </button>
 

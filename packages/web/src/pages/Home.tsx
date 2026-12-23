@@ -20,6 +20,9 @@ import { useNewDoc } from '../components/folders/new-doc.js';
 import { useNewDashboard } from '../components/folders/new-dashboard.js';
 import { requestNewDeck } from '../components/folders/new-deck.js';
 import { FolderGlyph, Glyph } from '../components/folders/icons.js';
+import { useSharedFolders } from '../components/folders/SharedFolders.js';
+import { UnreadDot, useUnread } from '../unread.jsx';
+import type { UnreadState } from '../api.js';
 
 export function Home({
   mine,
@@ -38,6 +41,22 @@ export function Home({
   const notConnected = user.connectedApps.length === 0;
   const newDoc = useNewDoc(onRetry);
   const newDashboard = useNewDashboard(onRetry);
+  const unread = useUnread();
+
+  // What is in folders shared with you was shared with you, and is most of what
+  // a co-author has.
+  const sharedFolders = useSharedFolders(`home:${shared.length}:${unread.list.length}`);
+  const listed = new Set(shared.map((artifact) => artifact.id));
+  const allShared = [...shared, ...(sharedFolders?.artifacts ?? []).filter((artifact) => !listed.has(artifact.id))].sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
+  const sharedFolderOf = new Map(
+    (sharedFolders?.items ?? []).map((item) => [
+      item.artifactId,
+      sharedFolders?.folders.find((folder) => folder.id === item.folderId)?.name ?? null,
+    ]),
+  );
+
   const firstName = (user.displayName ?? '').trim().split(/\s+/)[0] || null;
   const [deleting, setDeleting] = useState<ArtifactSummary | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -121,6 +140,37 @@ export function Home({
           </div>
         )}
 
+        {unread.list.length > 0 && (
+          <Group
+            title="Unread"
+            count={unread.list.length}
+            action={
+              <button
+                type="button"
+                onClick={() => void unread.markAllSeen()}
+                className="text-[11.5px] text-ink-3 transition-colors hover:text-ink"
+              >
+                Mark all as read
+              </button>
+            }
+          >
+            {unread.list.map((artifact, index) => (
+              <Row
+                key={artifact.id}
+                id={artifact.id}
+                slug={artifact.slug}
+                title={artifact.title}
+                type={artifact.type}
+                updatedAt={artifact.updatedAt}
+                byline={artifact.ownerName ?? undefined}
+                folderName={artifact.folderName}
+                trailing={<WhyUnread state={artifact.unread} />}
+                index={index}
+              />
+            ))}
+          </Group>
+        )}
+
         <Group title="Yours">
           {loading && mine.length === 0 && <LoadingRows />}
           {/* Somebody who has not connected an assistant gets the setup guide in
@@ -161,13 +211,13 @@ export function Home({
         </Group>
 
         <Group title="Shared with you">
-          {!loading && shared.length === 0 && (
+          {!loading && sharedFolders !== null && allShared.length === 0 && (
             <EmptyState title="Nothing shared with you yet">
               When somebody shares an artifact with your email address, or with everybody at your
               domain, it appears here.
             </EmptyState>
           )}
-          {shared.map((artifact, index) => (
+          {allShared.map((artifact, index) => (
             <Row
               key={artifact.id}
               id={artifact.id}
@@ -176,6 +226,7 @@ export function Home({
               type={artifact.type}
               updatedAt={artifact.updatedAt}
               byline={artifact.ownerName ?? artifact.ownerEmail ?? undefined}
+              folderName={sharedFolderOf.get(artifact.id)}
               index={index}
             />
           ))}
@@ -217,12 +268,36 @@ function greeting(): string {
   return 'Good evening';
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+/** What is new about it, in as few words as it takes. */
+function WhyUnread({ state }: { state: UnreadState }) {
   return (
-    <section className="mt-7">
-      <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-[0.09em] text-ink-3">
-        {title}
-      </h2>
+    <span className="flex shrink-0 items-center gap-1">
+      {state.isNew && <Badge tone="accent">New</Badge>}
+      {state.updated && <Badge tone="accent">Updated</Badge>}
+      {state.comments > 0 && <Badge>{state.comments === 1 ? '1 comment' : `${state.comments} comments`}</Badge>}
+    </span>
+  );
+}
+
+function Group({
+  title,
+  count,
+  action,
+  children,
+}: {
+  title: string;
+  count?: number;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-7" aria-label={title}>
+      <div className="mb-1 flex items-baseline gap-1.5">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.09em] text-ink-3">{title}</h2>
+        {count !== undefined && <span className="text-[11px] tabular-nums text-ink-3">{count}</span>}
+        <span className="flex-1" />
+        {action}
+      </div>
       <ul className="flex flex-col">{children}</ul>
     </section>
   );
@@ -238,6 +313,8 @@ function Row({
   isPublic = false,
   shared = false,
   onDelete,
+  folderName,
+  trailing,
   index,
 }: {
   id: string;
@@ -249,6 +326,9 @@ function Row({
   isPublic?: boolean;
   shared?: boolean;
   onDelete?: () => void;
+  /** The folder it came in, when it is not one of this person's own. */
+  folderName?: string | null;
+  trailing?: React.ReactNode;
   index: number;
 }) {
   const folders = useFolders();
@@ -285,20 +365,23 @@ function Row({
         </span>
 
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-medium text-ink">
-            {title}
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-[14px] font-medium text-ink">{title}</span>
+            <UnreadDot id={id} />
           </span>
           {byline && <span className="block truncate text-[11.5px] text-ink-3">{byline}</span>}
         </span>
 
-        {folder && (
-          <span className="flex shrink-0 items-center gap-1 text-[12px] text-ink-2">
-            <FolderGlyph icon={folder.icon} color={folder.color} size={12} />
-            <span className="max-w-[140px] truncate">{folder.name}</span>
+        {(folder || folderName) && (
+          <span className="hidden shrink-0 items-center gap-1 text-[12px] text-ink-2 sm:flex">
+            <FolderGlyph icon={folder?.icon ?? null} color={folder?.color ?? null} size={12} />
+            <span className="max-w-[140px] truncate">{folder?.name ?? folderName}</span>
           </span>
         )}
 
-        {isPublic ? (
+        {trailing ? (
+          trailing
+        ) : isPublic ? (
           <Badge tone="accent">
             <span className="inline-flex items-center gap-1">
               <Glyph name="share" size={10} />

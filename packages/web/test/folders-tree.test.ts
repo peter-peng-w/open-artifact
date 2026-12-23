@@ -11,6 +11,7 @@ import {
   withFiled,
   withoutFolder,
   artifactIdsIn,
+  artifactsUnder,
   MAX_FOLDER_DEPTH,
 } from '../src/components/folders/tree.js';
 
@@ -108,4 +109,9 @@ describe('filing', () => {
     expect(after.folders.map((f) => f.id)).toEqual(['finance']);
     expect(after.items.map((item) => item.artifactId)).toEqual(['a4']);
   });
+});
+
+it('finds every artifact in a folder and below it, for the unread count', () => {
+  expect(artifactsUnder(listing, 'launch').sort()).toEqual(['a1', 'a2', 'a3']);
+  expect(artifactsUnder(listing, 'metrics')).toEqual([]);
 });

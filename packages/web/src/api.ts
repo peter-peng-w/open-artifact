@@ -187,6 +187,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 // Shapes specific to this app
 // ---------------------------------------------------------------------------
 
+/** Why an artifact is unread. */
+export interface UnreadState {
+  /** Never opened. */
+  isNew: boolean;
+  /** Published again since it was last opened. */
+  updated: boolean;
+  /** Other people's comments since then. */
+  comments: number;
+}
+
+export interface UnreadArtifact extends Pick<ArtifactSummary, 'id' | 'slug' | 'type' | 'title' | 'version' | 'updatedAt'> {
+  /** Null for your own. */
+  ownerName: string | null;
+  /** The folder it is in: yours if you filed it, otherwise the shared one it came in. */
+  folderName: string | null;
+  unread: UnreadState;
+}
+
 /** An artifact somebody else shared, with enough about them to say who. */
 export interface SharedArtifact extends ArtifactSummary {
   ownerName: string | null;
@@ -694,6 +712,12 @@ export const endpoints = {
       method: 'PUT',
       body: JSON.stringify({ content, baseVersion }),
     }),
+
+  /** What you have not read yet, and saying that you have. */
+  unread: () => api<{ artifacts: UnreadArtifact[] }>('/api/unread'),
+  markSeen: (id: string, version: number) =>
+    api<{ before: UnreadState }>(`/api/artifacts/${id}/seen`, { method: 'PUT', body: JSON.stringify({ version }) }),
+  markAllSeen: () => api<void>('/api/unread/clear', { method: 'POST' }),
 
   /** Star or unstar an artifact for yourself. Both return the state afterwards. */
   starArtifact: (id: string) =>

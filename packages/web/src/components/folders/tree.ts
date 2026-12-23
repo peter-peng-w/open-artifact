@@ -120,6 +120,12 @@ export function artifactIdsIn(listing: FolderListing, folderId: string): string[
     .map((item) => item.artifactId);
 }
 
+/** Every artifact in a folder or in one below it. */
+export function artifactsUnder(listing: FolderListing, folderId: string): string[] {
+  const all = new Set([folderId, ...descendantsOf(listing.folders, folderId)]);
+  return listing.items.filter((item) => all.has(item.folderId)).map((item) => item.artifactId);
+}
+
 /** Folders and artifacts directly and indirectly inside, for the delete warning. */
 export function contentsOf(listing: FolderListing, folderId: string): { folders: number; artifacts: number } {
   const inside = descendantsOf(listing.folders, folderId);

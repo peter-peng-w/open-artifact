@@ -18,6 +18,8 @@ export type Db = ReturnType<typeof drizzle<typeof schema>>;
 
 const MIGRATIONS_FOLDER = resolve(fileURLToPath(new URL('../../migrations', import.meta.url)));
 
+const HUB_MIGRATIONS_FOLDER = resolve(MIGRATIONS_FOLDER, 'hub');
+
 export interface OpenDatabaseOptions {
   /** File path, or ':memory:' for a throwaway database in tests. */
   path: string;
@@ -60,6 +62,10 @@ export function openDatabase({
 
   if (runMigrations) {
     migrate(db, { migrationsFolder });
+    // This fork's own tables, recorded apart from upstream's (see hub/schema.ts).
+    if (migrationsFolder === MIGRATIONS_FOLDER) {
+      migrate(db, { migrationsFolder: HUB_MIGRATIONS_FOLDER, migrationsTable: '__hub_migrations' });
+    }
   }
 
   return {

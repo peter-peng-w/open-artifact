@@ -14,7 +14,8 @@ import type { FolderView } from '../../api.js';
 import { FOLDER_COLORS, FOLDER_ICONS } from '../../api.js';
 import { Button, Dialog } from '../primitives.js';
 import { useFolders } from './FoldersProvider.js';
-import { artifactIdsIn, buildTree, canNest, contentsOf, descendantsOf, type FolderNode } from './tree.js';
+import { UnreadCount, useUnread } from '../../unread.jsx';
+import { artifactIdsIn, artifactsUnder, buildTree, canNest, contentsOf, descendantsOf, type FolderNode } from './tree.js';
 import { FOLDER_COLOR_LABEL, FOLDER_COLOR_VALUE, FOLDER_ICON_LABEL, FolderGlyph, Glyph } from './icons.js';
 import { MenuItem, MenuSeparator, MenuLabel, Popover } from './Menu.js';
 import { FolderShareDialog } from './FolderShareDialog.js';
@@ -197,6 +198,7 @@ function FolderRow({
   const folders = useFolders();
   const { folder, children, depth } = node;
   const open = expanded.has(folder.id);
+  const unread = useUnread();
   const filed = artifactIdsIn(folders.listing, folder.id);
   const hasContents = children.length > 0 || filed.length > 0;
   const [dropping, setDropping] = useState(false);
@@ -294,6 +296,8 @@ function FolderRow({
                 <span className="sr-only">(shared)</span>
               </span>
             )}
+            <span className="flex-1" />
+            <UnreadCount count={unread.countIn(artifactsUnder(folders.listing, folder.id))} />
           </button>
         )}
 

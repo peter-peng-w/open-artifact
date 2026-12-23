@@ -23,6 +23,7 @@ import type { ContentFormat } from '@open-artifact/shared';
 import { eq, and, desc, asc, gt, inArray } from 'drizzle-orm';
 import type { Db } from '../db/index.js';
 import {
+  artifactVersions,
   commentThreads,
   comments,
   commentReactions,
@@ -55,6 +56,7 @@ import {
   type StoredAnchor,
   type WidgetAnchor,
 } from './anchor-model.js';
+import { carryOver, type CarryOver } from './carry-over.js';
 import { findDriver } from '../types/registry.js';
 
 /**
@@ -581,8 +583,19 @@ export class CommentService {
 
     let lostCount = 0;
 
+    // How the version before became this one. Worked out only if a comment on
+    // a page's element cannot be found by its id or its place.
+    let carried: CarryOver | null | undefined;
+    const carry = (): CarryOver | null => {
+      if (carried === undefined) {
+        const previous = this.contentBefore(artifactId);
+        carried = previous === null ? null : carryOver(previous, newContent);
+      }
+      return carried;
+    };
+
     for (const thread of positioned) {
-      const outcome = this.relocateOne(thread, newContent, artifactType);
+      const outcome = this.relocateOne(thread, newContent, artifactType, carry);
       if (!outcome.found) lostCount += 1;
 
       const wasLost = thread.anchorLost === 1;
@@ -607,6 +620,18 @@ export class CommentService {
     }
 
     return lostCount;
+  }
+
+  /** The text of the version before the current one, or null when this is the first. */
+  private contentBefore(artifactId: string): string | null {
+    const [, previous] = this.db
+      .select({ content: artifactVersions.content })
+      .from(artifactVersions)
+      .where(eq(artifactVersions.artifactId, artifactId))
+      .orderBy(desc(artifactVersions.version))
+      .limit(2)
+      .all();
+    return previous?.content ?? null;
   }
 
   /**
@@ -651,6 +676,7 @@ export class CommentService {
     thread: CommentThreadRow,
     newContent: string,
     artifactType: string,
+    carry: () => CarryOver | null = () => null,
   ): { found: boolean; drifted: boolean; refreshed?: Partial<CommentThreadRow> } {
     const stored = storedOf(thread);
     const resolver = findDriver(artifactType)?.anchors;
@@ -658,6 +684,13 @@ export class CommentService {
     // HTML) is lost, never deleted: switching the format back brings it home.
     if (!resolver || !resolver.kinds.includes(stored.kind)) return { found: false, drifted: false };
     const outcome = resolver.relocate(stored, newContent);
+    if (!outcome.found && stored.kind === 'element') {
+      const anchor = fromStored(stored);
+      const followed = anchor.kind === 'element' ? carry()?.follow(anchor) : undefined;
+      if (followed?.found) {
+        return { found: true, drifted: followed.drifted, refreshed: { anchorData: JSON.stringify(toStored(followed.anchor).data) } };
+      }
+    }
     if (!outcome.found) return { found: false, drifted: false };
     return {
       found: true,

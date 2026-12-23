@@ -126,6 +126,29 @@ export type ElementRelocation =
  * Neither can be anchored to honestly.
  */
 export function elementsOf(html: string): SourceElement[] {
+  const kept = recent.get(html);
+  if (kept) {
+    // Most recently used last, so what goes first is what nobody asked for lately.
+    recent.delete(html);
+    recent.set(html, kept);
+    return kept;
+  }
+  const found = readElements(html);
+  recent.set(html, found);
+  if (recent.size > KEPT_PAGES) recent.delete(recent.keys().next().value!);
+  return found;
+}
+
+/**
+ * The last few pages read. A page with its figures and scripts inside is
+ * megabytes, takes a second or more to parse, and is asked about again for
+ * every click made to comment and for every thread when it is republished.
+ * What comes out is never changed by a caller.
+ */
+const KEPT_PAGES = 4;
+const recent = new Map<string, SourceElement[]>();
+
+function readElements(html: string): SourceElement[] {
   const document = parse(html, { sourceCodeLocationInfo: true });
   const found: SourceElement[] = [];
 
@@ -257,6 +280,13 @@ function proofOf(html: string, elements: SourceElement[], element: SourceElement
     }
   }
   return `${own.slice(0, 300)} ×${twins} ${around}`.slice(0, ELEMENT_TEXT_CAP);
+}
+
+/** The same proof for the element at a path, or nothing when there is none there. */
+export function proofFor(html: string, path: string): string {
+  const elements = elementsOf(html);
+  const element = elements.find((one) => one.path === path);
+  return element ? proofOf(html, elements, element) : '';
 }
 
 const parentPath = (path: string): string => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
